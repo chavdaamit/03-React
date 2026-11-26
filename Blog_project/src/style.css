@@ -1,0 +1,42 @@
+body {
+  background: #f4f6fb;
+  color: #202638;
+  min-height: 100vh;
+}
+.page-content {
+  min-height: calc(100vh - 130px);
+  padding-top: 28px;
+}
+.form-card {
+  max-width: 540px;
+  margin: 20px auto;
+  padding: 28px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 8px 28px rgba(25, 35, 60, 0.08);
+}
+.wide-card {
+  max-width: 760px;
+}
+.dashboard-card {
+  height: 100%;
+  background: #fff;
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 8px 28px rgba(25, 35, 60, 0.07);
+}
+.blog-image {
+  height: 210px;
+  object-fit: cover;
+}
+.blog-content {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+.navbar .nav-link.active {
+  color: #fff;
+  font-weight: 700;
+}
