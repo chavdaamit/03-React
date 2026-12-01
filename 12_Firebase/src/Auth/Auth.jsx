@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-
+import Read from "../Read/Read";
 const Auth = () => {
   const [input, setinput] = useState({
     Email: "",
@@ -7,6 +7,8 @@ const Auth = () => {
   });
 
   const [isLogin, setIsLogin] = useState(true);
+
+  const [users, setUsers] = useState([]);
 
   const handelChange = (field, e) => {
     setinput((prev) => {
@@ -23,10 +25,10 @@ const Auth = () => {
     if (isLogin) {
       console.log("Login Data", input);
     } else {
+      setUsers((prev) => [...prev, input]);
       console.log("Sign Up Data", input);
     }
 
-    console.log(input);
     setinput({ Email: "", Password: "" });
   };
 
@@ -58,6 +60,9 @@ const Auth = () => {
           {isLogin ? "New User? Sign Up" : "Already User? Login"}
         </button>
       </form>
+      <hr />
+
+      <Read users={users} />
     </>
   );
 };
