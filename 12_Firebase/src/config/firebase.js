@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
+import { getAuth, GoogleAuthProvider } from "firebase/auth";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDwV-FJMIAKlIdWHXVspGRmEAJ6Iy0gnsM",
@@ -12,4 +12,8 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+
+export const firebaseAuth = getAuth(app);
+
+export const googleAuthProvider = new GoogleAuthProvider();
 export default app;
