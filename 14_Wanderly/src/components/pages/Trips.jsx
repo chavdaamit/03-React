@@ -1,14 +1,30 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Row, Col, Container, Card, Button } from "react-bootstrap";
-import { trips } from "../../data/trip";
-
+// import { trips } from "../../data/trip";
+import API from "../../api/axios";
 const Trips = () => {
+  const [trips, setTrips] = useState([]);
+
+  const getAllTrips = async () => {
+    try {
+      const res = await API.get("/getAllTrip");
+
+      setTrips(res.data.trips);
+    } catch (error) {
+      console.log(error.message);
+    }
+  };
+
+  useEffect(() => {
+    getAllTrips();
+  }, []);
+
   return (
     <Container>
       <Row xs={1} sm={2} md={3} lg={4} className="g-4">
         {trips.map((t) => {
           return (
-            <Col>
+            <Col key={t._id}>
               <Card className="h-100 ">
                 <Card.Img
                   variant="top"
