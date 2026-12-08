@@ -1,6 +1,6 @@
 # 📝 Blog Management System
 
-Live Link:-stunning-frangollo-393776.netlify.app
+**Live Link:- https://stunning-frangollo-393776.netlify.app/login
 
 A full-stack **Blog Management System** built using React.js, Node.js, Express.js, and MongoDB. This application allows users to register, log in, create blogs, update their profiles, and manage blog content. It also provides an Admin Panel to manage users and their accounts.
 
