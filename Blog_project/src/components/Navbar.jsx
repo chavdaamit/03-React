@@ -25,11 +25,12 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="navbar navbar-expand-lg navbar-dark bg-dark">
+    <nav className="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm py-2">
       <div className="container">
         <Link className="navbar-brand fw-bold" to="/">
           BlogSystem
         </Link>
+
         <button
           className="navbar-toggler"
           type="button"
@@ -38,43 +39,42 @@ export default function Navbar() {
         >
           <span className="navbar-toggler-icon" />
         </button>
+
         <div className="collapse navbar-collapse" id="navbarContent">
-          <div className="navbar-nav me-auto">
+          <div className="navbar-nav me-auto gap-lg-1 my-2 my-lg-0">
             {user && (
-              <NavLink className="nav-link" to="/user/dashboard">
-                Dashboard
-              </NavLink>
+              <>
+                <NavLink className="nav-link" to="/user/dashboard">
+                  Dashboard
+                </NavLink>
+                <NavLink className="nav-link" to="/blog/all">
+                  All Blogs
+                </NavLink>
+                <NavLink className="nav-link" to="/blog/add">
+                  Add Blog
+                </NavLink>
+                <NavLink className="nav-link" to="/user/profile">
+                  Profile
+                </NavLink>
+              </>
             )}
-            {user && (
-              <NavLink className="nav-link" to="/blog/all">
-                All Blogs
-              </NavLink>
-            )}
-            {user && (
-              <NavLink className="nav-link" to="/blog/add">
-                Add Blog
-              </NavLink>
-            )}
-            {user && (
-              <NavLink className="nav-link" to="/user/profile">
-                Profile
-              </NavLink>
-            )}
+
             {user?.Role === "admin" && (
-              <NavLink className="nav-link" to="/admin/dashboard">
-                Admin
-              </NavLink>
-            )}
-            {user?.Role === "admin" && (
-              <NavLink className="nav-link" to="/admin/users">
-                All Users
-              </NavLink>
+              <>
+                <NavLink className="nav-link" to="/admin/dashboard">
+                  Admin
+                </NavLink>
+                <NavLink className="nav-link" to="/admin/users">
+                  All Users
+                </NavLink>
+              </>
             )}
           </div>
-          <div className="d-flex flex-wrap gap-2 align-items-center">
+
+          <div className="d-flex flex-wrap gap-2 align-items-center pb-2 pb-lg-0">
             {user ? (
               <>
-                <span className="text-white small">
+                <span className="text-light small me-2">
                   {user.Name} ({user.Role})
                 </span>
                 <button
@@ -84,7 +84,7 @@ export default function Navbar() {
                   Logout
                 </button>
                 <button
-                  className="btn btn-warning btn-sm"
+                  className="btn btn-warning btn-sm fw-semibold"
                   onClick={handleLogoutAll}
                 >
                   Logout all
@@ -92,10 +92,10 @@ export default function Navbar() {
               </>
             ) : (
               <>
-                <Link className="btn btn-outline-light btn-sm" to="/login">
+                <Link className="btn btn-outline-light btn-sm px-3" to="/login">
                   Login
                 </Link>
-                <Link className="btn btn-primary btn-sm" to="/register">
+                <Link className="btn btn-primary btn-sm px-3" to="/register">
                   Register
                 </Link>
               </>

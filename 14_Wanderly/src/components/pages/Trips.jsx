@@ -2,8 +2,11 @@ import React, { useEffect, useState } from "react";
 import { Row, Col, Container, Card, Button } from "react-bootstrap";
 // import { trips } from "../../data/trip";
 import API from "../../api/axios";
+import { useNavigate } from "react-router-dom";
 const Trips = () => {
   const [trips, setTrips] = useState([]);
+
+  const navigate = useNavigate();
 
   const getAllTrips = async () => {
     try {
@@ -37,7 +40,12 @@ const Trips = () => {
                 <Card.Body className="text-center">
                   <Card.Title>{t.name}</Card.Title>
                   <Card.Text>{t.overview}</Card.Text>
-                  <Button variant="primary">view details</Button>
+                  <Button
+                    variant="primary"
+                    onClick={() => navigate(`/tripDetails/${t._id}`)}
+                  >
+                    view details
+                  </Button>
                 </Card.Body>
               </Card>
             </Col>
