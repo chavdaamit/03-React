@@ -124,64 +124,153 @@
 // export default Login;
 
 import React, { useState } from "react";
+import { auth, googleProvider } from "../../firebase/firebase";
+import { useNavigate } from "react-router-dom";
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+} from "firebase/auth";
+
+import { Container, Card, Form, Button, Row, Col } from "react-bootstrap";
 
 const Login = () => {
+  const navigate = useNavigate();
   const [input, setInput] = useState({
     email: "",
     password: "",
   });
 
-  // const [isSignup, setIsSignup] = useState(false);
-
   const [isSignup, setIsSignup] = useState(false);
+  const [user, setUser] = useState("");
 
+  // Handle Input Change
   const handelchange = (field, e) => {
-    setInput((prev) => {
-      return {
-        ...prev,
-        [field]: e.target.value,
-      };
-    });
+    setInput((prev) => ({
+      ...prev,
+      [field]: e.target.value,
+    }));
   };
 
-  const handleSubmit = (e) => {
+  // Login and Signup
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    console.log(input);
+    try {
+      if (isSignup) {
+        const result = await createUserWithEmailAndPassword(
+          auth,
+          input.email,
+          input.password,
+        );
+
+        setUser(result.user.email);
+        navigate("/trips");
+      } else {
+        const result = await signInWithEmailAndPassword(
+          auth,
+          input.email,
+          input.password,
+        );
+
+        setUser(result.user.email);
+        navigate("/trips");
+      }
+    } catch (error) {
+      console.log(error.message);
+    }
+  };
+
+  // Google Login
+  const handleGoogleLogin = async () => {
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+
+      setUser(result.user.email);
+      navigate("/trips");
+    } catch (error) {
+      console.log(error.message);
+      alert(error.message);
+    }
   };
 
   return (
-    <>
-      <h1>{isSignup ? "create Account" : "Login page"}</h1>
+    <Container className="min-vh-100 d-flex justify-content-center align-items-center">
+      <Row className="w-100 justify-content-center">
+        <Col xs={12} md={7} lg={5}>
+          <Card className="shadow border-0 rounded-4">
+            <Card.Body className="p-4 p-md-5">
+              <h2 className="text-center fw-bold mb-2">
+                {isSignup ? "Create Account" : "Login Page"}
+              </h2>
 
-      <form onSubmit={handleSubmit}>
-        <input
-          type="text"
-          placeholder="enter email"
-          value={input.email}
-          onChange={(e) => handelchange("email", e)}
-        />
-        <br />
-        <br />
+              <p className="text-center text-muted mb-4">
+                {isSignup ? "Create your new account" : "Login to your account"}
+              </p>
 
-        <input
-          type="password"
-          placeholder="enter password"
-          value={input.password}
-          onChange={(e) => handelchange("password", e)}
-        />
+              <Form onSubmit={handleSubmit}>
+                <Form.Group className="mb-3">
+                  <Form.Label>Email Address</Form.Label>
 
-        <br />
-        <br />
-        <button type="submit">{isSignup ? "Sign Up" : "Login"}</button>
-      </form>
+                  <Form.Control
+                    type="email"
+                    placeholder="Enter your email"
+                    value={input.email}
+                    onChange={(e) => handelchange("email", e)}
+                    required
+                  />
+                </Form.Group>
 
-      <p onClick={() => setIsSignup(!isSignup)} style={{ cursor: "pointer" }}>
-        {isSignup
-          ? "Already have an account? Login"
-          : "New user? Create an account"}
-      </p>
-    </>
+                <Form.Group className="mb-3">
+                  <Form.Label>Password</Form.Label>
+
+                  <Form.Control
+                    type="password"
+                    placeholder="Enter your password"
+                    value={input.password}
+                    onChange={(e) => handelchange("password", e)}
+                    required
+                  />
+                </Form.Group>
+
+                <Button type="submit" variant="primary" className="w-100 mb-3">
+                  {isSignup ? "Sign Up" : "Login"}
+                </Button>
+              </Form>
+
+              <div className="text-center text-muted mb-3">OR</div>
+
+              <Button
+                type="button"
+                variant="outline-dark"
+                className="w-100 mb-3"
+                onClick={handleGoogleLogin}
+              >
+                Continue With Google
+              </Button>
+
+              <p className="text-center mb-0">
+                {isSignup ? "Already have an account?" : "New user?"}
+
+                <Button
+                  variant="link"
+                  className="text-decoration-none"
+                  onClick={() => setIsSignup(!isSignup)}
+                >
+                  {isSignup ? "Login" : "Create Account"}
+                </Button>
+              </p>
+
+              {user && (
+                <div className="alert alert-success text-center mt-3 mb-0">
+                  Welcome, {user}
+                </div>
+              )}
+            </Card.Body>
+          </Card>
+        </Col>
+      </Row>
+    </Container>
   );
 };
 
