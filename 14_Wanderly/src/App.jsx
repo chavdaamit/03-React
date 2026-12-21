@@ -1,15 +1,25 @@
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
-import MainLayout from "./routes/MainLayout";
-import ControlComponents from "./components/pages/home";
-import Trips from "./components/pages/Trips";
-import TripDetail from "./components/pages/TripDetail";
-import Login from "./components/pages/Login";
+import { lazy, Suspense } from "react";
+
+// Normal Import
+import LoadingPage from "./components/ui/LoadingPage";
+import Booking from "./components/pages/Booking";
+
+// Lazy Loading
+const MainLayout = lazy(() => import("./routes/MainLayout"));
+const ControlComponents = lazy(() => import("./components/pages/home"));
+const Trips = lazy(() => import("./components/pages/Trips"));
+const TripDetail = lazy(() => import("./components/pages/TripDetail"));
+const Login = lazy(() => import("./components/pages/Login"));
+const ErrorPage = lazy(() => import("./components/ui/ErrorPage"));
 
 const App = () => {
   const router = createBrowserRouter([
     {
       path: "/",
       element: <MainLayout />,
+      errorElement: <ErrorPage />,
+
       children: [
         {
           index: true,
@@ -20,18 +30,26 @@ const App = () => {
           element: <Trips />,
         },
         {
-          path: "/tripDetails/:id",
+          path: "tripDetails/:id",
           element: <TripDetail />,
         },
         {
           path: "login",
           element: <Login />,
         },
+        {
+          path: "booking/:id",
+          element: <Booking />,
+        },
       ],
     },
   ]);
 
-  return <RouterProvider router={router}></RouterProvider>;
+  return (
+    <Suspense fallback={<LoadingPage />}>
+      <RouterProvider router={router} />
+    </Suspense>
+  );
 };
 
 export default App;
