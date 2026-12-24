@@ -4,6 +4,8 @@ import { lazy, Suspense } from "react";
 // Normal Import
 import LoadingPage from "./components/ui/LoadingPage";
 import Booking from "./components/pages/Booking";
+import ProtectedRoute from "./routes/ProtectedRoute";
+import MyBookings from "./components/pages/MyBookings";
 
 // Lazy Loading
 const MainLayout = lazy(() => import("./routes/MainLayout"));
@@ -38,8 +40,17 @@ const App = () => {
           element: <Login />,
         },
         {
-          path: "booking/:id",
-          element: <Booking />,
+          element: <ProtectedRoute />,
+          children: [
+            {
+              path: "booking/:id",
+              element: <Booking />,
+            },
+            {
+              path: "my-bookings",
+              element: <MyBookings />,
+            },
+          ],
         },
       ],
     },

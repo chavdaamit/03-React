@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const API = axios.create({
-  baseURL: "https://node-js-3-766z.onrender.com/trips",
+  baseURL: "https://node-js-3-766z.onrender.com",
 });
 
 export default API;

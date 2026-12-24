@@ -25,7 +25,7 @@ const TripDetail = () => {
 
   const getTripDetail = async () => {
     try {
-      const res = await API.get(`/getTripById/${id}`);
+      const res = await API.get(`/trips/getTripById/${id}`);
 
       console.log(res.data);
       setTrip(res.data.tripData);

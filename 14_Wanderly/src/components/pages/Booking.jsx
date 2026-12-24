@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+
 import {
   Container,
   Card,
@@ -11,11 +12,14 @@ import {
 } from "react-bootstrap";
 
 import API from "../../api/axios";
+import { useAuth } from "../../context/AuthContext";
 
 const Booking = () => {
   const { id } = useParams();
+  const { user } = useAuth();
 
   const [trip, setTrip] = useState(null);
+  const [loading, setLoading] = useState(false);
 
   const [bookingData, setBookingData] = useState({
     fullName: "",
@@ -26,12 +30,14 @@ const Booking = () => {
     specialRequest: "",
   });
 
+  // Get Trip Details
   const getTrip = async () => {
     try {
-      const res = await API.get(`/getTripById/${id}`);
+      const res = await API.get(`/trips/getTripById/${id}`);
+
       setTrip(res.data.tripData);
     } catch (error) {
-      console.log("API Error:", error);
+      console.log("Trip API Error:", error.response?.data || error.message);
     }
   };
 
@@ -39,24 +45,72 @@ const Booking = () => {
     getTrip();
   }, [id]);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  // Firebase User Email
+  useEffect(() => {
+    if (user) {
+      setBookingData((prev) => ({
+        ...prev,
+        email: user.email || "",
+        fullName: user.displayName || prev.fullName,
+      }));
+    }
+  }, [user]);
 
-    setBookingData({
-      ...bookingData,
-      [name]: value,
-    });
+  // Dynamic Binding
+  const handleChange = (field, e) => {
+    setBookingData((prev) => ({
+      ...prev,
+      [field]: e.target.value,
+    }));
   };
 
-  const handleSubmit = (e) => {
+  // Submit Booking
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    console.log({
-      tripId: trip._id,
-      ...bookingData,
-    });
+    if (!user?.email) {
+      alert("Please login first!");
+      return;
+    }
 
-    alert("Booking Details Submitted Successfully!");
+    if (!trip?._id) {
+      alert("Trip details not found!");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const finalData = {
+        tripId: trip._id,
+        ...bookingData,
+        email: user.email.toLowerCase().trim(),
+        travelers: Number(bookingData.travelers),
+      };
+
+      console.log("Sending Booking Data:", finalData);
+
+      const res = await API.post("/booking/add", finalData);
+
+      console.log("Booking Response:", res.data);
+
+      alert("Booking Successfully!");
+
+      setBookingData({
+        fullName: user.displayName || "",
+        email: user.email || "",
+        mobile: "",
+        travelers: 1,
+        travelDate: "",
+        specialRequest: "",
+      });
+    } catch (error) {
+      console.log("Booking Error:", error.response?.data || error.message);
+
+      alert(error.response?.data?.message || "Booking Failed!");
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (!trip) {
@@ -101,60 +155,69 @@ const Booking = () => {
             <h3 className="mb-4">Booking Information</h3>
 
             <Form onSubmit={handleSubmit}>
+              {/* Full Name */}
+
               <Form.Group className="mb-3">
                 <Form.Label>Full Name</Form.Label>
 
                 <Form.Control
                   type="text"
-                  name="fullName"
                   placeholder="Enter your full name"
                   value={bookingData.fullName}
-                  onChange={handleChange}
+                  onChange={(e) => handleChange("fullName", e)}
                   required
                 />
               </Form.Group>
+
+              {/* Email */}
 
               <Form.Group className="mb-3">
                 <Form.Label>Email Address</Form.Label>
 
                 <Form.Control
                   type="email"
-                  name="email"
-                  placeholder="Enter your email"
                   value={bookingData.email}
-                  onChange={handleChange}
+                  readOnly
                   required
                 />
+
+                <Form.Text className="text-muted">
+                  Email automatically fetched from Firebase.
+                </Form.Text>
               </Form.Group>
+
+              {/* Mobile */}
 
               <Form.Group className="mb-3">
                 <Form.Label>Mobile Number</Form.Label>
 
                 <Form.Control
                   type="tel"
-                  name="mobile"
                   placeholder="Enter mobile number"
                   value={bookingData.mobile}
-                  onChange={handleChange}
+                  onChange={(e) => handleChange("mobile", e)}
                   required
                 />
               </Form.Group>
 
               <Row>
+                {/* Travelers */}
+
                 <Col md={6}>
                   <Form.Group className="mb-3">
                     <Form.Label>Number of Travelers</Form.Label>
 
                     <Form.Control
                       type="number"
-                      name="travelers"
                       min="1"
                       value={bookingData.travelers}
-                      onChange={handleChange}
+                      onChange={(e) => handleChange("travelers", e)}
                       required
                     />
                   </Form.Group>
                 </Col>
+
+                {/* Travel Date */}
 
                 <Col md={6}>
                   <Form.Group className="mb-3">
@@ -162,9 +225,8 @@ const Booking = () => {
 
                     <Form.Control
                       type="date"
-                      name="travelDate"
                       value={bookingData.travelDate}
-                      onChange={handleChange}
+                      onChange={(e) => handleChange("travelDate", e)}
                       min={new Date().toISOString().split("T")[0]}
                       required
                     />
@@ -172,18 +234,21 @@ const Booking = () => {
                 </Col>
               </Row>
 
+              {/* Special Request */}
+
               <Form.Group className="mb-4">
                 <Form.Label>Special Request</Form.Label>
 
                 <Form.Control
                   as="textarea"
                   rows={3}
-                  name="specialRequest"
                   placeholder="Any special request?"
                   value={bookingData.specialRequest}
-                  onChange={handleChange}
+                  onChange={(e) => handleChange("specialRequest", e)}
                 />
               </Form.Group>
+
+              {/* Booking Summary */}
 
               <div className="border rounded-3 p-3 mb-3">
                 <h5>Booking Summary</h5>
@@ -197,8 +262,15 @@ const Booking = () => {
                 </h5>
               </div>
 
-              <Button type="submit" variant="success" className="w-100">
-                Confirm Booking
+              {/* Submit */}
+
+              <Button
+                type="submit"
+                variant="success"
+                className="w-100"
+                disabled={loading}
+              >
+                {loading ? "Booking..." : "Confirm Booking"}
               </Button>
             </Form>
           </Card>

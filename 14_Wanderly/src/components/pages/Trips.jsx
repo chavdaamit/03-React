@@ -10,7 +10,7 @@ const Trips = () => {
 
   const getAllTrips = async () => {
     try {
-      const res = await API.get("/getAllTrip");
+      const res = await API.get("/trips/getAllTrip");
 
       setTrips(res.data.trips);
     } catch (error) {
