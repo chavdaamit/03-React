@@ -9,10 +9,14 @@ import {
   Image,
   Form,
   Button,
+  Spinner,
 } from "react-bootstrap";
 
 import API from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
+
+import { db } from "../../firebase/firebase";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 
 const Booking = () => {
   const { id } = useParams();
@@ -37,7 +41,7 @@ const Booking = () => {
 
       setTrip(res.data.tripData);
     } catch (error) {
-      console.log("Trip API Error:", error.response?.data || error.message);
+      console.log("Trip Error:", error.response?.data || error.message);
     }
   };
 
@@ -45,7 +49,7 @@ const Booking = () => {
     getTrip();
   }, [id]);
 
-  // Firebase User Email
+  // Get Firebase User
   useEffect(() => {
     if (user) {
       setBookingData((prev) => ({
@@ -56,7 +60,7 @@ const Booking = () => {
     }
   }, [user]);
 
-  // Dynamic Binding
+  // Handle Change
   const handleChange = (field, e) => {
     setBookingData((prev) => ({
       ...prev,
@@ -68,34 +72,90 @@ const Booking = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!user?.email) {
-      alert("Please login first!");
+    if (!user?.uid || !user?.email) {
+      alert("Please Login First!");
       return;
     }
 
     if (!trip?._id) {
-      alert("Trip details not found!");
+      alert("Trip Not Found!");
       return;
     }
 
     try {
       setLoading(true);
 
+      // Booking Data
       const finalData = {
         tripId: trip._id,
-        ...bookingData,
+        userId: user.uid,
+        fullName: bookingData.fullName.trim(),
         email: user.email.toLowerCase().trim(),
+        mobile: bookingData.mobile.trim(),
         travelers: Number(bookingData.travelers),
+        travelDate: bookingData.travelDate,
+        specialRequest: bookingData.specialRequest,
       };
 
-      console.log("Sending Booking Data:", finalData);
+      // STEP 1: Save Booking in MongoDB
+      const mongoResponse = await API.post("/booking/add", finalData);
 
-      const res = await API.post("/booking/add", finalData);
+      console.log("MongoDB Response:", mongoResponse.data);
 
-      console.log("Booking Response:", res.data);
+      // STEP 2: Get MongoDB Booking ID
+      const mongoBookingId = mongoResponse.data.booking._id;
 
-      alert("Booking Successfully!");
+      if (!mongoBookingId) {
+        throw new Error("MongoDB Booking ID not received!");
+      }
 
+      console.log("MongoDB Booking ID:", mongoBookingId);
+
+      // STEP 3: Prepare Firestore Data
+      const firestoreData = {
+        userId: user.uid,
+
+        mongoBookingId: String(mongoBookingId),
+
+        tripId: trip._id,
+
+        fullName: bookingData.fullName.trim(),
+        email: user.email.toLowerCase().trim(),
+        mobile: bookingData.mobile.trim(),
+
+        travelers: Number(bookingData.travelers),
+
+        travelDate: bookingData.travelDate,
+
+        specialRequest: bookingData.specialRequest,
+
+        tripName: trip.name,
+        destination: trip.destination,
+        image: trip.image,
+
+        price: Number(trip.price),
+
+        totalPrice: Number(trip.price) * Number(bookingData.travelers),
+
+        status: "Pending",
+
+        createdAt: serverTimestamp(),
+      };
+
+      // STEP 4: Save Booking in Firestore
+      const firestoreResponse = await addDoc(
+        collection(db, "bookings"),
+        firestoreData,
+      );
+
+      console.log("Firestore Document ID:", firestoreResponse.id);
+
+      console.log("MongoDB Booking ID:", mongoBookingId);
+
+      // Success Message
+      alert("Booking Successfully Saved in MongoDB and Firestore!");
+
+      // Reset Form
       setBookingData({
         fullName: user.displayName || "",
         email: user.email || "",
@@ -105,9 +165,13 @@ const Booking = () => {
         specialRequest: "",
       });
     } catch (error) {
-      console.log("Booking Error:", error.response?.data || error.message);
+      console.log("Booking Error:", error);
 
-      alert(error.response?.data?.message || "Booking Failed!");
+      console.log("Backend Error:", error.response?.data);
+
+      alert(
+        error.response?.data?.message || error.message || "Booking Failed!",
+      );
     } finally {
       setLoading(false);
     }
@@ -123,7 +187,6 @@ const Booking = () => {
 
       <Row className="justify-content-center g-4">
         {/* Trip Details */}
-
         <Col lg={5}>
           <Card className="shadow-lg rounded-4 p-3">
             <Image
@@ -149,20 +212,17 @@ const Booking = () => {
         </Col>
 
         {/* Booking Form */}
-
         <Col lg={7}>
           <Card className="shadow-lg rounded-4 p-4">
             <h3 className="mb-4">Booking Information</h3>
 
             <Form onSubmit={handleSubmit}>
               {/* Full Name */}
-
               <Form.Group className="mb-3">
                 <Form.Label>Full Name</Form.Label>
 
                 <Form.Control
                   type="text"
-                  placeholder="Enter your full name"
                   value={bookingData.fullName}
                   onChange={(e) => handleChange("fullName", e)}
                   required
@@ -170,42 +230,31 @@ const Booking = () => {
               </Form.Group>
 
               {/* Email */}
-
               <Form.Group className="mb-3">
                 <Form.Label>Email Address</Form.Label>
 
-                <Form.Control
-                  type="email"
-                  value={bookingData.email}
-                  readOnly
-                  required
-                />
-
-                <Form.Text className="text-muted">
-                  Email automatically fetched from Firebase.
-                </Form.Text>
+                <Form.Control type="email" value={bookingData.email} readOnly />
               </Form.Group>
 
               {/* Mobile */}
-
               <Form.Group className="mb-3">
                 <Form.Label>Mobile Number</Form.Label>
 
                 <Form.Control
                   type="tel"
-                  placeholder="Enter mobile number"
                   value={bookingData.mobile}
                   onChange={(e) => handleChange("mobile", e)}
+                  pattern="[0-9]{10}"
+                  maxLength={10}
                   required
                 />
               </Form.Group>
 
               <Row>
                 {/* Travelers */}
-
                 <Col md={6}>
                   <Form.Group className="mb-3">
-                    <Form.Label>Number of Travelers</Form.Label>
+                    <Form.Label>Travelers</Form.Label>
 
                     <Form.Control
                       type="number"
@@ -218,16 +267,15 @@ const Booking = () => {
                 </Col>
 
                 {/* Travel Date */}
-
                 <Col md={6}>
                   <Form.Group className="mb-3">
                     <Form.Label>Travel Date</Form.Label>
 
                     <Form.Control
                       type="date"
+                      min={new Date().toISOString().split("T")[0]}
                       value={bookingData.travelDate}
                       onChange={(e) => handleChange("travelDate", e)}
-                      min={new Date().toISOString().split("T")[0]}
                       required
                     />
                   </Form.Group>
@@ -235,42 +283,45 @@ const Booking = () => {
               </Row>
 
               {/* Special Request */}
-
               <Form.Group className="mb-4">
                 <Form.Label>Special Request</Form.Label>
 
                 <Form.Control
                   as="textarea"
                   rows={3}
-                  placeholder="Any special request?"
                   value={bookingData.specialRequest}
                   onChange={(e) => handleChange("specialRequest", e)}
                 />
               </Form.Group>
 
               {/* Booking Summary */}
-
               <div className="border rounded-3 p-3 mb-3">
                 <h5>Booking Summary</h5>
 
-                <p className="mb-1">Price per person: ₹ {trip.price}</p>
+                <p>Price: ₹ {trip.price}</p>
 
-                <p className="mb-1">Travelers: {bookingData.travelers}</p>
+                <p>Travelers: {bookingData.travelers}</p>
 
-                <h5 className="text-success mt-2">
-                  Total: ₹ {trip.price * Number(bookingData.travelers)}
+                <h5 className="text-success">
+                  Total: ₹ {Number(trip.price) * Number(bookingData.travelers)}
                 </h5>
               </div>
 
-              {/* Submit */}
-
+              {/* Submit Button */}
               <Button
                 type="submit"
                 variant="success"
                 className="w-100"
                 disabled={loading}
               >
-                {loading ? "Booking..." : "Confirm Booking"}
+                {loading ? (
+                  <>
+                    <Spinner size="sm" className="me-2" />
+                    Booking...
+                  </>
+                ) : (
+                  "Confirm Booking"
+                )}
               </Button>
             </Form>
           </Card>
